@@ -293,7 +293,7 @@ function coachHint(){
 /*ENDENGINE*/
 
 /* ===== Interfaccia ===== */
-const VERSION='1.8.2',BUILD='29/12/2026';
+const VERSION='1.8.3',BUILD='29/12/2026';
 const OPT={size:4,game:1,diff:1,variant:0,coach:false,net:'p2p',team:true,deck:1,hm:1,napola:false,eace:0,acesc:false,redeal:true};
 try{const o=JSON.parse(localStorage.getItem('scopaopt')||'{}');if(o.size>=0&&o.size<=4)OPT.size=o.size;if(o.game>=0&&o.game<=3)OPT.game=o.game;if(o.hm>=0&&o.hm<=3)OPT.hm=o.hm;if(o.diff>=0&&o.diff<=3)OPT.diff=o.diff;OPT.variant=o.variant===1?1:0;OPT.coach=o.coach===true;OPT.team=o.team!==false;OPT.napola=o.napola===true;OPT.eace=o.eace===1?1:0;OPT.acesc=o.acesc===true;OPT.redeal=o.redeal!==false;if(o.deck>=0&&o.deck<=2)OPT.deck=o.deck;OPT.net=o.net==='mqtt'||o.net==='ntfy'?o.net:'p2p';}catch(e){}
 const saveOpt=()=>{try{localStorage.setItem('scopaopt',JSON.stringify(OPT));}catch(e){}};
@@ -359,7 +359,7 @@ function menuHTML(){
   <h3 style="margin:12px 0 2px">Comandi</h3><ul>
   <li>💡 (solo contro il computer) accende o spegne l'istruttore: ad ogni tuo turno suggerisce la mossa migliore e segna con un bordo tratteggiato la carta da giocare e quelle da prendere. Decidi tu se seguirlo. Ritoccalo per spegnerlo.</li>
   <li>Il riquadro sopra ogni giocatore (e il tuo) mostra carte in mano, carte prese, denari, settebello ⭐, scope e punti.</li>
-  <li><b>Mossa dell'avversario</b>: la carta che ha giocato ha il riquadro <b>azzurro</b>. Se prende, per circa 2 secondi restano sul tavolo anche le carte prese (riquadro <b>giallo</b>) prima di sparire.</li>
+  <li><b>Mossa dell'avversario</b>: la carta che ha giocato ha il riquadro <b>azzurro</b> (sparisce appena scegli una carta: da lì in poi il giallo indica ciò che puoi prendere). Se prende, per circa 2 secondi restano sul tavolo anche le carte prese (riquadro <b>giallo</b>) prima di sparire.</li>
   <li>🃏 <b>Prese</b>: apre la mossa (o le mosse) appena fatta, con carta giocata e carte prese. Quante vederne si sceglie in ☰ Menu → Pulsante Prese (ultima mossa, ultimo giro, ultime 8 o nascosto).</li>
   <li><b>A fine mano</b>: sotto la tabella vedi come è calcolata la primiera (carta migliore di ogni seme con il suo valore). «Vedi carte prese» mostra le carte di ogni giocatore per seme; quelle col riquadro giallo hanno contato: <b>P</b> primiera (con il valore), <b>N</b> napola, ★ settebello, 🧹 carta che ha fatto scopa.</li></ul>
   <h3 style="margin:12px 0 2px">Online con amici</h3><ul>
@@ -443,7 +443,7 @@ function gameHTML(){
   const auto=so&&so.opts.length===1?so.opts[0].map(x=>x.id):[];
   const tip=new Set(hint&&hint.take||[]);
   const opps=G.players.slice(1).map((p,k)=>`<div class="opp${G.turn===k+1&&G.phase!=='roundEnd'?' act':''}"><b>${esc(p.name)}</b>${team&&k+1===2?' 🤝':''}<small>${infoLine(p)}</small></div>`).join('');
-  const pc=!gh&&G.mv&&G.mv.by!==0&&!G.mv.take.length&&!G.mv.self?G.mv.card.id:-1;
+  const pc=!gh&&(G.sel===null||G.sel===undefined)&&G.mv&&G.mv.by!==0&&!G.mv.take.length&&!G.mv.self?G.mv.card.id:-1;
   const tbl=gh?G.table.map(c=>cardHTML(c)).join('')+gh.take.map(c=>cardHTML(c,{tsel:1})).join('')+cardHTML(gh.card,{pl:1}):G.table.map(c=>cardHTML(c,{act:'tcard',pl:c.id===pc,tsel:G.tsel.includes(c.id)||auto.includes(c.id),cand:cand.has(c.id)&&!G.tsel.includes(c.id),tip:tip.has(c.id)})).join('')||'<div class="empty">Tavolo vuoto</div>';
   const hand=me.hand.map(c=>cardHTML(c,{act:'card',sel:G.sel===c.id,tip:hint&&hint.hand===c.id&&G.sel!==c.id})).join('');
   let label='Gioca',ok=false;
