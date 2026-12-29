@@ -38,6 +38,7 @@ input{-webkit-user-select:text;user-select:text;width:100%;font-size:18px;paddin
 .msg{flex:1;font-size:var(--tx);line-height:1.25;min-height:34px}
 .msg.err{color:#ffab91}
 .si{width:1.15em;height:1.15em;vertical-align:-.22em}
+.card.pl{outline:3px solid #4dd0e1;outline-offset:1px}
 .card.hl{outline:3px solid #ffd54f;outline-offset:1px}
 .bd{display:block;width:fit-content;margin:7px auto 0;padding:1px 6px;border-radius:8px;background:#ffd54f;color:#222;text-align:center;font-size:12px;line-height:1.3;font-weight:800;white-space:nowrap}
 .hb{background:#ffffff33;color:#fff;border:0;border-radius:10px;font-size:14px;font-weight:700;padding:8px 10px;white-space:nowrap}
@@ -292,7 +293,7 @@ function coachHint(){
 /*ENDENGINE*/
 
 /* ===== Interfaccia ===== */
-const VERSION='1.8.0',BUILD='29/12/2026';
+const VERSION='1.8.1',BUILD='29/12/2026';
 const OPT={size:4,game:1,diff:1,variant:0,coach:false,net:'p2p',team:true,deck:1,hm:1,napola:false,eace:0,acesc:false,redeal:true};
 try{const o=JSON.parse(localStorage.getItem('scopaopt')||'{}');if(o.size>=0&&o.size<=4)OPT.size=o.size;if(o.game>=0&&o.game<=3)OPT.game=o.game;if(o.hm>=0&&o.hm<=3)OPT.hm=o.hm;if(o.diff>=0&&o.diff<=3)OPT.diff=o.diff;OPT.variant=o.variant===1?1:0;OPT.coach=o.coach===true;OPT.team=o.team!==false;OPT.napola=o.napola===true;OPT.eace=o.eace===1?1:0;OPT.acesc=o.acesc===true;OPT.redeal=o.redeal!==false;if(o.deck>=0&&o.deck<=2)OPT.deck=o.deck;OPT.net=o.net==='mqtt'||o.net==='ntfy'?o.net:'p2p';}catch(e){}
 const saveOpt=()=>{try{localStorage.setItem('scopaopt',JSON.stringify(OPT));}catch(e){}};
@@ -325,7 +326,7 @@ function cardSVG(c,d){
 function cardHTML(c,o={}){
   const cl=['card','k'+c.s];if(o.sm)cl.push('sm');if(isSette(c))cl.push('sette');
   const D=DK();if(D>0)cl.push('svg');
-  if(o.hl)cl.push('hl');if(o.sel)cl.push('sel');if(o.tsel)cl.push('tsel');if(o.cand)cl.push('cand');if(o.tip)cl.push('tip');
+  if(o.hl)cl.push('hl');if(o.pl)cl.push('pl');if(o.sel)cl.push('sel');if(o.tsel)cl.push('tsel');if(o.cand)cl.push('cand');if(o.tip)cl.push('tip');
   const inner=D>0?cardSVG(c,D):`<span>${RL(c.r)}</span><span class="su">${SS[c.s]}</span>`;
   return`<div class="${cl.join(' ')}" ${o.act?`data-act="${o.act}" data-id="${c.id}"`:''}>${inner}</div>`;
 }
@@ -439,7 +440,8 @@ function gameHTML(){
   const auto=so&&so.opts.length===1?so.opts[0].map(x=>x.id):[];
   const tip=new Set(hint&&hint.take||[]);
   const opps=G.players.slice(1).map((p,k)=>`<div class="opp${G.turn===k+1&&G.phase!=='roundEnd'?' act':''}"><b>${esc(p.name)}</b>${team&&k+1===2?' 🤝':''}<small>${infoLine(p)}</small></div>`).join('');
-  const tbl=gh?G.table.map(c=>cardHTML(c)).join('')+gh.take.map(c=>cardHTML(c,{tsel:1})).join('')+cardHTML(gh.card,{hl:1}):G.table.map(c=>cardHTML(c,{act:'tcard',tsel:G.tsel.includes(c.id)||auto.includes(c.id),cand:cand.has(c.id)&&!G.tsel.includes(c.id),tip:tip.has(c.id)})).join('')||'<div class="empty">Tavolo vuoto</div>';
+  const pc=!gh&&G.mv&&G.mv.by!==0&&!G.mv.take.length&&!G.mv.self?G.mv.card.id:-1;
+  const tbl=gh?G.table.map(c=>cardHTML(c)).join('')+gh.take.map(c=>cardHTML(c,{tsel:1})).join('')+cardHTML(gh.card,{pl:1}):G.table.map(c=>cardHTML(c,{act:'tcard',pl:c.id===pc,tsel:G.tsel.includes(c.id)||auto.includes(c.id),cand:cand.has(c.id)&&!G.tsel.includes(c.id),tip:tip.has(c.id)})).join('')||'<div class="empty">Tavolo vuoto</div>';
   const hand=me.hand.map(c=>cardHTML(c,{act:'card',sel:G.sel===c.id,tip:hint&&hint.hand===c.id&&G.sel!==c.id})).join('');
   let label='Gioca',ok=false;
   if(so){if(!so.opts.length){label='Posa';ok=true;}else{label='Prendi';ok=so.opts.length===1||so.opts.some(o=>o.length===G.tsel.length&&o.every(x=>G.tsel.includes(x.id)));}}
