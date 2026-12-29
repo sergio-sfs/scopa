@@ -37,6 +37,7 @@ input{-webkit-user-select:text;user-select:text;width:100%;font-size:18px;paddin
 .cnt{font-size:calc(var(--fs)*1.1);color:#fff;text-shadow:0 1px 4px #000;font-weight:800}
 .msg{flex:1;font-size:var(--tx);line-height:1.25;min-height:34px}
 .msg.err{color:#ffab91}
+.hb{background:#ffffff33;color:#fff;border:0;border-radius:10px;font-size:14px;font-weight:700;padding:8px 10px;white-space:nowrap}
 .hand{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding:14px 6px 4px;min-height:calc(var(--ch) + 22px)}
 .card{width:var(--cw);height:var(--ch);border-radius:7px;background:#fff;color:#111;border:1px solid #bbb;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:800;font-size:var(--fs);line-height:1.05;flex:0 0 auto;position:relative;transition:transform .12s}
 .card .su{font-size:calc(var(--fs)*1.35)}
@@ -137,7 +138,7 @@ const sideName=(s,nm)=>s.map(nm).join(' + ');
 
 function startGame(nopp,allBots,pre){
   const N=nopp+1;
-  G={variant:OPT.variant===1?'a':'n',napola:!!OPT.napola,rules:{eace:OPT.eace===1?'stay':'self',acesc:OPT.acesc===true,redeal:OPT.redeal!==false},players:[],table:[],stock:[],turn:0,dealer:N-1,round:0,phase:'wait',sel:null,tsel:[],msg:'',err:false,over:false,rows:null,target:TARGETV[OPT.game],last:-1,mv:null,
+  G={variant:OPT.variant===1?'a':'n',napola:!!OPT.napola,rules:{eace:OPT.eace===1?'stay':'self',acesc:OPT.acesc===true,redeal:OPT.redeal!==false},players:[],table:[],stock:[],turn:0,dealer:N-1,round:0,phase:'wait',sel:null,tsel:[],msg:'',err:false,over:false,rows:null,target:TARGETV[OPT.game],last:-1,mv:null,hist:[],
      sides:(N===4&&OPT.team)?[[0,2],[1,3]]:Array.from({length:N},(_,i)=>[i])};
   G.players.push({name:'Tu',human:!allBots,hand:[],pile:[],scope:0,score:0});
   const bn=shuffle(BOTS.filter(x=>!(ON&&ON.nicks&&ON.nicks.includes(x))));
@@ -183,6 +184,7 @@ async function startTurn(){
   await sleep(1000);if(G!==g)return;
   await botTurn(G.turn,g);
 }
+function pushH(mv){(G.hist=G.hist||[]).push(mv);if(G.hist.length>8)G.hist.shift();}
 function applyMove(k,cardId,takeIds){
   const P=G.players[k],c=P.hand.find(x=>x.id===cardId);if(!c)return null;
   const opts=captures(c.r,G.table,G.variant);let take=[];
@@ -195,9 +197,9 @@ function applyMove(k,cardId,takeIds){
     P.pile.push(c,...take);G.last=k;
     const lastPlay=G.stock.length===0&&G.players.every(p=>!p.hand.length);
     if(!G.table.length&&!lastPlay&&!noScopa(c.r)){P.scope++;scopa=true;}
-  }else if(G.variant==='a'&&c.r===1&&!G.table.length&&RU().eace==='self'){P.pile.push(c);G.last=k;G.mv={by:k,card:c,take:[],scopa:false,self:true};G.sel=null;G.tsel=[];return G.mv;}
+  }else if(G.variant==='a'&&c.r===1&&!G.table.length&&RU().eace==='self'){P.pile.push(c);G.last=k;G.mv={by:k,card:c,take:[],scopa:false,self:true};pushH(G.mv);G.sel=null;G.tsel=[];return G.mv;}
   else G.table.push(c);
-  G.mv={by:k,card:c,take,scopa};G.sel=null;G.tsel=[];
+  G.mv={by:k,card:c,take,scopa};pushH(G.mv);G.sel=null;G.tsel=[];
   return G.mv;
 }
 function afterMove(){
@@ -206,13 +208,13 @@ function afterMove(){
 }
 function endRound(){
   if(G.table.length&&G.last>=0){G.players[G.last].pile.push(...G.table);G.table=[];}
-  const st=G.sides.map(s=>{const pile=s.flatMap(i=>G.players[i].pile);return{cards:pile.length,coins:pile.filter(c=>c.s===0).length,sette:pile.some(isSette)?1:0,prim:primiera(pile),pc:[0,1,2,3].map(s=>{let b=null;for(const c of pile)if(c.s===s&&(!b||PV[c.r]>PV[b.r]))b=c;return b?{s,r:b.r,v:PV[b.r]}:null;}),scope:s.reduce((a,i)=>a+G.players[i].scope,0),nap:(()=>{if(!G.napola)return 0;const dn=new Set(pile.filter(c=>c.s===0).map(c=>c.r));let n=0;while(dn.has(n+1))n++;return n>=3?n:0;})()};});
+  const st=G.sides.map(s=>{const pile=s.flatMap(i=>G.players[i].pile);return{cards:pile.length,coins:pile.filter(c=>c.s===0).length,sette:pile.some(isSette)?1:0,prim:primiera(pile),ids:pile.map(c=>c.id).sort((a,b)=>a-b),pc:[0,1,2,3].map(s=>{let b=null;for(const c of pile)if(c.s===s&&(!b||PV[c.r]>PV[b.r]))b=c;return b?{s,r:b.r,v:PV[b.r]}:null;}),scope:s.reduce((a,i)=>a+G.players[i].scope,0),nap:(()=>{if(!G.napola)return 0;const dn=new Set(pile.filter(c=>c.s===0).map(c=>c.r));let n=0;while(dn.has(n+1))n++;return n>=3?n:0;})()};});
   const best=f=>{let mx=-1,idx=-1,tie=false;st.forEach((x,i)=>{const v=f(x);if(v>mx){mx=v;idx=i;tie=false;}else if(v===mx)tie=true;});return tie||mx<=0?-1:idx;};
   const wc=best(x=>x.cards),wd=best(x=>x.coins),ws=best(x=>x.sette),wp=best(x=>x.prim);
   G.rows=st.map((x,i)=>{
     const pts=(wc===i?1:0)+(wd===i?1:0)+(ws===i?1:0)+(wp===i?1:0)+x.scope+x.nap;
     G.sides[i].forEach(j=>G.players[j].score+=pts);
-    return{members:G.sides[i].slice(),cards:x.cards,coins:x.coins,sette:x.sette,prim:x.prim,pc:x.pc,scope:x.scope,nap:x.nap,wn:x.nap>0,wc:wc===i,wd:wd===i,ws:ws===i,wp:wp===i,pts,score:G.players[G.sides[i][0]].score};
+    return{members:G.sides[i].slice(),cards:x.cards,ids:x.ids,coins:x.coins,sette:x.sette,prim:x.prim,pc:x.pc,scope:x.scope,nap:x.nap,wn:x.nap>0,wc:wc===i,wd:wd===i,ws:ws===i,wp:wp===i,pts,score:G.players[G.sides[i][0]].score};
   });
   const sc=G.rows.map(r=>r.score),mx=Math.max(...sc),top=G.rows.filter(r=>r.score===mx);
   if(G.target===0){G.over=true;const hi=Math.max(...G.rows.map(r=>r.pts)),w=G.rows.filter(r=>r.pts===hi);G.winMembers=w.length===1?w[0].members.slice():null;}
@@ -287,7 +289,7 @@ function coachHint(){
 /*ENDENGINE*/
 
 /* ===== Interfaccia ===== */
-const VERSION='1.5.0',BUILD='23/11/2026';
+const VERSION='1.6.0',BUILD='29/12/2026';
 const OPT={size:4,game:1,diff:1,variant:0,coach:false,net:'p2p',team:true,deck:1,napola:false,eace:0,acesc:false,redeal:true};
 try{const o=JSON.parse(localStorage.getItem('scopaopt')||'{}');if(o.size>=0&&o.size<=4)OPT.size=o.size;if(o.game>=0&&o.game<=3)OPT.game=o.game;if(o.diff>=0&&o.diff<=3)OPT.diff=o.diff;OPT.variant=o.variant===1?1:0;OPT.coach=o.coach===true;OPT.team=o.team!==false;OPT.napola=o.napola===true;OPT.eace=o.eace===1?1:0;OPT.acesc=o.acesc===true;OPT.redeal=o.redeal!==false;if(o.deck>=0&&o.deck<=2)OPT.deck=o.deck;OPT.net=o.net==='mqtt'||o.net==='ntfy'?o.net:'p2p';}catch(e){}
 const saveOpt=()=>{try{localStorage.setItem('scopaopt',JSON.stringify(OPT));}catch(e){}};
@@ -373,6 +375,22 @@ function primHTML(R,nm){
     return`${r.wp?'🏅 ':''}<b>${sideName(r.members,nm)}</b>: ${t} → <b>${r.prim||'non valida (manca un seme)'}</b>`;
   }).join('<br>')+'</p>';
 }
+const mkc=id=>({id,s:Math.floor(id/10),r:id%10+1});
+function histHTML(){
+  const nm=i=>G.players[i].name,H2=(G.hist||[]).slice().reverse();
+  const L=H2.map(m=>{
+    const who=nm(m.by),act=m.self?'posa e si riprende':(m.take.length?(who==='Tu'?'prendi':'prende'):(who==='Tu'?'posi':'posa'));
+    return`<div style="margin:8px 0;padding-bottom:8px;border-bottom:1px solid #ffffff22"><b>${esc(who)}</b> ${act}${m.scopa?' — SCOPA! 🧹':''}<div style="display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin-top:4px">${cardHTML(m.card,{sm:1})}${m.take.length?'<span>→ ✋</span>'+m.take.map(c=>cardHTML(c,{sm:1})).join(''):''}</div></div>`;
+  }).join('')||'<p>Nessuna mossa.</p>';
+  return`<div class="ov"><div class="box"><h2>Ultime mosse</h2><small>La prima è la più recente. Prima carta = giocata, poi le carte prese dal tavolo.</small>${L}<button class="sec" data-act="hist">Chiudi</button></div></div>`;
+}
+function pilesHTML(R,nm){
+  return R.map(r=>{
+    const cs2=(r.ids||[]).map(mkc),den=cs2.filter(c=>c.s===0),oth=[1,2,3].map(s=>cs2.filter(c=>c.s===s));
+    const row=(t,a)=>a.length?`<div style="margin:4px 0"><small>${t}</small><div style="display:flex;flex-wrap:wrap;gap:4px">${a.map(c=>cardHTML(c,{sm:1})).join('')}</div></div>`:'';
+    return`<div style="margin:10px 0"><b>${r.wc||r.wd||r.ws||r.wp?'🏅 ':''}${esc(sideName(r.members,nm))}</b> · ${r.cards} carte${r.nap?' · napola '+r.nap:''}${r.sette?' · ★ settebello':''}${row('♦ Denari ('+den.length+')',den)}${row('♥ Coppe',oth[0])}${row('♠ Spade',oth[1])}${row('♣ Bastoni',oth[2])}</div>`;
+  }).join('');
+}
 function roundHTML(){
   const nm=i=>G.players[i].name,R=G.rows;
   const head=R.map(r=>`<th>${sideName(r.members,nm).replace(/Tu/,'Tu')}</th>`).join('');
@@ -382,6 +400,7 @@ function roundHTML(){
   ${line('Carte',r=>r.cards,'wc')}${line('Denari ♦',r=>r.coins,'wd')}${line('Settebello ★',r=>r.sette?'✓':'–','ws')}${line('Primiera',r=>r.prim||'–','wp')}${G.napola?line('Napola',r=>r.nap||'–','wn'):''}${line('Scope 🧹',r=>r.scope,'')}
   <tr><td><b>Punti mano</b></td>${R.map(r=>`<td><b>+${r.pts}</b></td>`).join('')}</tr>${G.target?`<tr><td><b>Totale</b></td>${R.map(r=>`<td><b>${r.score}</b></td>`).join('')}</tr>`:''}</table>
   ${primHTML(R,nm)}
+  <button class="sec" data-act="rend">${UI.rend?'🔽 Nascondi carte prese':'🃏 Vedi carte prese'}</button>${UI.rend?pilesHTML(R,nm):''}
   ${G.over?`<h3>${winTitle()}</h3><button data-act="newgame">${ON?'Esci':'Nuova partita'}</button>`:(ON&&ON.role==='client'?'<p>Attendi che l\'organizzatore continui…</p><button class="sec" data-act="newgame">Esci</button>':`<button data-act="next">Prossima mano</button>`)}</div></div>`;
 }
 function pinfo(p){const pl=p.pile||[];return{n:pl.length,coins:pl.filter(c=>c.s===0).length,sette:pl.some(isSette)};}
@@ -410,7 +429,7 @@ function gameHTML(){
   return`<div class="top"><span>${G.variant==='a'?"Scopa d'assi":'Scopa'} · mano ${G.round}${G.target?' · a '+G.target:' · secca'}</span><button data-act="menu">☰</button></div>
   <div class="opps${n>3?' many':''}">${opps}</div>
   <div id="tbl">${tbl}</div>
-  <div class="piles"><div class="pile"><div class="card back sm"><b class="cnt">${G.stock.length}</b></div><small>mazzo</small></div><div class="msg${G.err?' err':''}">${G.msg||''}</div></div>${hint&&hint.text?`<div class="coach">${hint.text}</div>`:''}
+  <div class="piles"><div class="pile"><div class="card back sm"><b class="cnt">${G.stock.length}</b></div><small>mazzo</small></div><div class="msg${G.err?' err':''}">${G.msg||''}</div>${(G.hist||[]).length?'<button class="sec hb" data-act="hist" title="Vedi le ultime mosse">🃏 Prese</button>':''}</div>${hint&&hint.text?`<div class="coach">${hint.text}</div>`:''}
   <div class="me${myTurn?' act':''}"><b>Tu</b>${team?' (con '+esc(G.players[2].name)+')':''}<small>${infoLine(me)}</small></div>
   <div class="hand">${hand}</div>
   <div class="btns">
@@ -423,6 +442,7 @@ function render(){
   let h=G?gameHTML():(ON?onlineHTML():startHTML());
   if(ON&&ON.state==='reconnecting')h+=`<div class="ov"><div class="box"><h2>📶 Connessione persa</h2><p>Provo a ricollegarmi… se eri al telefono o con lo schermo spento, torna qui: rientri nella partita.</p><button class="sec" data-act="oback">Esci</button></div></div>`;
   if(G&&G.phase==='roundEnd'&&G.rows)h+=roundHTML();
+  if(G&&UI.hist)h+=histHTML();
   if(UI.vars)h+=varsHTML();
   else if(UI.rules)h+=menuHTML();
   else if(UI.menu)h+=`<div class="ov"><div class="box"><h2>Menu</h2>${optsHTML()}<button data-act="newgame">Nuova partita</button>${G?'<button class="sec" data-act="exit">Fine partita ed esci</button>':''}<button class="sec" data-act="rules">Guida e regole</button><button class="sec" data-act="menu">Chiudi</button>${verHTML()}${UPD?'<p style="margin:6px 0 0;color:#ffd54f">Aggiornamento pronto: si installa a fine partita.</p>':''}</div></div>`;
@@ -462,6 +482,8 @@ function act(a,d){
   if(a==='optsize'){OPT.size=(OPT.size+1)%5;saveOpt();render();return;}
   if(a==='optgame'){OPT.game=(OPT.game+1)%4;saveOpt();render();return;}
   if(a==='optdiff'){OPT.diff=(OPT.diff+1)%4;saveOpt();render();return;}
+  if(a==='hist'){UI.hist=!UI.hist;render();return;}
+  if(a==='rend'){UI.rend=!UI.rend;render();return;}
   if(a==='vars'){UI.vars=!UI.vars;render();return;}
   if(a==='oeace'){OPT.eace=1-OPT.eace;saveOpt();render();return;}
   if(a==='oacesc'){OPT.acesc=!OPT.acesc;saveOpt();render();return;}
@@ -473,8 +495,8 @@ function act(a,d){
   if(a==='optnet'){OPT.net=NEXTNET[OPT.net]||'p2p';saveOpt();render();return;}
   if(a==='hint'){if(ON)return;OPT.coach=!OPT.coach;saveOpt();render();return;}
   if(/^(online|oback|ocreate|ojoin|oseats|ograce|ostart|oshare|onet|oresume|odrop|orejoin|olast)$/.test(a)){onAct(a);return;}
-  if(a==='newgame'||a==='exit'){if(ON)leaveOnline();G=null;UI.menu=false;if(tryUpd())return;render();return;}
-  if(a==='next'){if(ON&&ON.role==='client')return;newRound();return;}
+  if(a==='newgame'||a==='exit'){if(ON)leaveOnline();G=null;UI.rend=false;UI.hist=false;UI.menu=false;if(tryUpd())return;render();return;}
+  if(a==='next'){if(ON&&ON.role==='client')return;UI.rend=false;newRound();return;}
   if(!G||G.turn!==0||G.phase!=='play')return;
   const me=H();
   switch(a){
@@ -743,6 +765,7 @@ function view(M,k){
   v.rows=M.rows?M.rows.map(r=>Object.assign({},r,{members:r.members.map(map)})):null;
   v.winMembers=M.winMembers?M.winMembers.map(map):null;
   if(M.mv)v.mv={by:map(M.mv.by),card:M.mv.card,take:M.mv.take,scopa:M.mv.scopa};
+  v.hist=(M.hist||[]).map(h=>({by:map(h.by),card:h.card,take:h.take,scopa:h.scopa,self:h.self}));
   v.sel=null;v.tsel=[];
   v.phase=M.phase==='roundEnd'?'roundEnd':(mine?'play':'wait');
   const last=moveText(v.mv,i=>v.players[i].name);
