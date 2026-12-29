@@ -292,16 +292,16 @@ function coachHint(){
 /*ENDENGINE*/
 
 /* ===== Interfaccia ===== */
-const VERSION='1.7.0',BUILD='29/12/2026';
-const OPT={size:4,game:1,diff:1,variant:0,coach:false,net:'p2p',team:true,deck:1,hn:0,napola:false,eace:0,acesc:false,redeal:true};
-try{const o=JSON.parse(localStorage.getItem('scopaopt')||'{}');if(o.size>=0&&o.size<=4)OPT.size=o.size;if(o.game>=0&&o.game<=3)OPT.game=o.game;if(o.hn>=0&&o.hn<=3)OPT.hn=o.hn;if(o.diff>=0&&o.diff<=3)OPT.diff=o.diff;OPT.variant=o.variant===1?1:0;OPT.coach=o.coach===true;OPT.team=o.team!==false;OPT.napola=o.napola===true;OPT.eace=o.eace===1?1:0;OPT.acesc=o.acesc===true;OPT.redeal=o.redeal!==false;if(o.deck>=0&&o.deck<=2)OPT.deck=o.deck;OPT.net=o.net==='mqtt'||o.net==='ntfy'?o.net:'p2p';}catch(e){}
+const VERSION='1.7.1',BUILD='29/12/2026';
+const OPT={size:4,game:1,diff:1,variant:0,coach:false,net:'p2p',team:true,deck:1,hm:1,napola:false,eace:0,acesc:false,redeal:true};
+try{const o=JSON.parse(localStorage.getItem('scopaopt')||'{}');if(o.size>=0&&o.size<=4)OPT.size=o.size;if(o.game>=0&&o.game<=3)OPT.game=o.game;if(o.hm>=0&&o.hm<=3)OPT.hm=o.hm;if(o.diff>=0&&o.diff<=3)OPT.diff=o.diff;OPT.variant=o.variant===1?1:0;OPT.coach=o.coach===true;OPT.team=o.team!==false;OPT.napola=o.napola===true;OPT.eace=o.eace===1?1:0;OPT.acesc=o.acesc===true;OPT.redeal=o.redeal!==false;if(o.deck>=0&&o.deck<=2)OPT.deck=o.deck;OPT.net=o.net==='mqtt'||o.net==='ntfy'?o.net:'p2p';}catch(e){}
 const saveOpt=()=>{try{localStorage.setItem('scopaopt',JSON.stringify(OPT));}catch(e){}};
 const SIZES=['Normali','Grandi','Molto grandi','Enormi','Auto (adatta)'],GAMES=['Secca (una mano)','A 11 punti','A 21 punti','A 31 punti'],VARS=['Scopa normale',"Scopa d'assi"];
 const DECKS=['Semplici','Napoletane','Milanesi'];
 const LEVELS=['Facile','Normale','Difficile','Esperto'],NETS={p2p:'Diretto (Wi-Fi)',mqtt:'MQTT (anche rete mobile)',ntfy:'ntfy (anche rete mobile, lento)'},NEXTNET={p2p:'mqtt',mqtt:'ntfy',ntfy:'p2p'};
 const verHTML=()=>`<p style="margin:12px 0 0;opacity:.8">Scopa · versione <b>${VERSION}</b> (${BUILD})</p>`;
 const HNL=['Ultima mossa','Ultimo giro','Ultime 8 mosse','Nascosto'];
-function optsHTML(){return`<button class="sec opt" data-act="optvar">🎴 Gioco: <b>${VARS[OPT.variant]}</b></button><button class="sec opt" data-act="vars">⚙️ Varianti di regola…</button><button class="sec opt" data-act="optnap">🔢 Napola: <b>${OPT.napola?'Sì':'No'}</b></button><button class="sec opt" data-act="optdeck">🃏 Carte: <b>${DECKS[OPT.deck]}</b></button><button class="sec opt" data-act="optteam">👥 In 4 giocatori: <b>${OPT.team?'A coppie':'Ognuno per sé'}</b></button><button class="sec opt" data-act="opthn">🃏 Pulsante Prese: <b>${HNL[OPT.hn]}</b></button><button class="sec opt" data-act="optsize">🔍 Dimensione: <b>${SIZES[OPT.size]}</b></button><button class="sec opt" data-act="optgame">🎯 Partita: <b>${GAMES[OPT.game]}</b></button><button class="sec opt" data-act="optdiff">🤖 Difficoltà: <b>${LEVELS[OPT.diff]}</b></button><button class="sec opt" data-act="optnet">🌐 Online: <b>${NETS[OPT.net]}</b></button>`;}
+function optsHTML(){return`<button class="sec opt" data-act="optvar">🎴 Gioco: <b>${VARS[OPT.variant]}</b></button><button class="sec opt" data-act="vars">⚙️ Varianti di regola…</button><button class="sec opt" data-act="optnap">🔢 Napola: <b>${OPT.napola?'Sì':'No'}</b></button><button class="sec opt" data-act="optdeck">🃏 Carte: <b>${DECKS[OPT.deck]}</b></button><button class="sec opt" data-act="optteam">👥 In 4 giocatori: <b>${OPT.team?'A coppie':'Ognuno per sé'}</b></button><button class="sec opt" data-act="opthn">🃏 Pulsante Prese: <b>${HNL[OPT.hm]}</b></button><button class="sec opt" data-act="optsize">🔍 Dimensione: <b>${SIZES[OPT.size]}</b></button><button class="sec opt" data-act="optgame">🎯 Partita: <b>${GAMES[OPT.game]}</b></button><button class="sec opt" data-act="optdiff">🤖 Difficoltà: <b>${LEVELS[OPT.diff]}</b></button><button class="sec opt" data-act="optnet">🌐 Online: <b>${NETS[OPT.net]}</b></button>`;}
 const DK=()=>(ON&&ON.role==='client'&&G&&G.deck!==undefined)?G.deck:OPT.deck;
 const setTxt=seats=>VARS[OPT.variant]+', '+GAMES[OPT.game].toLowerCase()+', carte '+DECKS[OPT.deck].toLowerCase()+(OPT.napola?', con napola':'')+(OPT.variant===1&&OPT.eace===1?', asso su tavolo vuoto resta lì':'')+(OPT.variant===1&&OPT.acesc?', asso piglia tutto fa scopa':'')+(OPT.redeal?'':', senza rimescolo')+(seats===4?(OPT.team?', a coppie':', ognuno per sé'):'');
 const SC=['#b26a00','#d32f2f','#1565c0','#2e7d32'];
@@ -382,14 +382,14 @@ function primHTML(R,nm){
 }
 const sym=s=>{const D=DK();return D>0?`<svg class="si" viewBox="0 0 40 40"><use href="#g${s}${D}"/></svg>`:SS[s];};
 const mkc=id=>({id,s:Math.floor(id/10),r:id%10+1});
-const histShown=()=>{const n=[1,G?G.players.length:2,8,0][OPT.hn];return n?(G.hist||[]).slice(-n):[];};
+const histShown=()=>{const n=[1,G?G.players.length:2,8,0][OPT.hm];return n?(G.hist||[]).slice(-n):[];};
 function histHTML(){
   const nm=i=>G.players[i].name,H2=histShown().reverse();
   const L=H2.map(m=>{
     const who=nm(m.by),act=m.self?'posa e si riprende':(m.take.length?(who==='Tu'?'prendi':'prende'):(who==='Tu'?'posi':'posa'));
     return`<div style="margin:8px 0;padding-bottom:8px;border-bottom:1px solid #ffffff22"><b>${esc(who)}</b> ${act}${m.scopa?' — SCOPA! 🧹':''}<div style="display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin-top:4px">${cardHTML(m.card,{sm:1})}${m.take.length?'<span>→ ✋</span>'+m.take.map(c=>cardHTML(c,{sm:1})).join(''):''}</div></div>`;
   }).join('')||'<p>Nessuna mossa.</p>';
-  return`<div class="ov"><div class="box"><h2>${OPT.hn===0?'Ultima mossa':'Ultime mosse'}</h2><small>Prima carta = giocata, poi le carte prese dal tavolo. Quante mosse vedere: ☰ Menu → Pulsante Prese.</small>${L}<button class="sec" data-act="hist">Chiudi</button></div></div>`;
+  return`<div class="ov"><div class="box"><h2>${OPT.hm===0?'Ultima mossa':'Ultime mosse'}</h2><small>Prima carta = giocata, poi le carte prese dal tavolo. Quante mosse vedere: ☰ Menu → Pulsante Prese.</small>${L}<button class="sec" data-act="hist">Chiudi</button></div></div>`;
 }
 function pilesHTML(R,nm){
   return'<p style="font-size:13px;margin:8px 0"><small>Carte con riquadro giallo = hanno contato: <b>P</b>=primiera (valore) · <b>N</b>=napola · ★=settebello · 🧹=scopa (carta che l\'ha fatta).</small></p>'+R.map(r=>{
@@ -499,7 +499,7 @@ function act(a,d){
   if(a==='oacesc'){OPT.acesc=!OPT.acesc;saveOpt();render();return;}
   if(a==='oredeal'){OPT.redeal=!OPT.redeal;saveOpt();render();return;}
   if(a==='optnap'){OPT.napola=!OPT.napola;saveOpt();render();return;}
-  if(a==='opthn'){OPT.hn=(OPT.hn+1)%4;saveOpt();render();return;}
+  if(a==='opthn'){OPT.hm=(OPT.hm+1)%4;saveOpt();render();return;}
   if(a==='optdeck'){OPT.deck=(OPT.deck+1)%3;saveOpt();render();return;}
   if(a==='optteam'){OPT.team=!OPT.team;saveOpt();render();return;}
   if(a==='optvar'){OPT.variant=1-OPT.variant;saveOpt();render();return;}
