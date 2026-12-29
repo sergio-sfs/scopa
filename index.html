@@ -293,7 +293,7 @@ function coachHint(){
 /*ENDENGINE*/
 
 /* ===== Interfaccia ===== */
-const VERSION='1.8.1',BUILD='29/12/2026';
+const VERSION='1.8.2',BUILD='29/12/2026';
 const OPT={size:4,game:1,diff:1,variant:0,coach:false,net:'p2p',team:true,deck:1,hm:1,napola:false,eace:0,acesc:false,redeal:true};
 try{const o=JSON.parse(localStorage.getItem('scopaopt')||'{}');if(o.size>=0&&o.size<=4)OPT.size=o.size;if(o.game>=0&&o.game<=3)OPT.game=o.game;if(o.hm>=0&&o.hm<=3)OPT.hm=o.hm;if(o.diff>=0&&o.diff<=3)OPT.diff=o.diff;OPT.variant=o.variant===1?1:0;OPT.coach=o.coach===true;OPT.team=o.team!==false;OPT.napola=o.napola===true;OPT.eace=o.eace===1?1:0;OPT.acesc=o.acesc===true;OPT.redeal=o.redeal!==false;if(o.deck>=0&&o.deck<=2)OPT.deck=o.deck;OPT.net=o.net==='mqtt'||o.net==='ntfy'?o.net:'p2p';}catch(e){}
 const saveOpt=()=>{try{localStorage.setItem('scopaopt',JSON.stringify(OPT));}catch(e){}};
@@ -358,7 +358,10 @@ function menuHTML(){
   <li><b>Esperto</b>: non sbaglia occasioni, conta le carte già uscite e calcola il rischio di ogni mossa.</li></ul>
   <h3 style="margin:12px 0 2px">Comandi</h3><ul>
   <li>💡 (solo contro il computer) accende o spegne l'istruttore: ad ogni tuo turno suggerisce la mossa migliore e segna con un bordo tratteggiato la carta da giocare e quelle da prendere. Decidi tu se seguirlo. Ritoccalo per spegnerlo.</li>
-  <li>Il riquadro sopra ogni giocatore (e il tuo) mostra carte in mano, carte prese, denari, settebello ⭐, scope e punti.</li></ul>
+  <li>Il riquadro sopra ogni giocatore (e il tuo) mostra carte in mano, carte prese, denari, settebello ⭐, scope e punti.</li>
+  <li><b>Mossa dell'avversario</b>: la carta che ha giocato ha il riquadro <b>azzurro</b>. Se prende, per circa 2 secondi restano sul tavolo anche le carte prese (riquadro <b>giallo</b>) prima di sparire.</li>
+  <li>🃏 <b>Prese</b>: apre la mossa (o le mosse) appena fatta, con carta giocata e carte prese. Quante vederne si sceglie in ☰ Menu → Pulsante Prese (ultima mossa, ultimo giro, ultime 8 o nascosto).</li>
+  <li><b>A fine mano</b>: sotto la tabella vedi come è calcolata la primiera (carta migliore di ogni seme con il suo valore). «Vedi carte prese» mostra le carte di ogni giocatore per seme; quelle col riquadro giallo hanno contato: <b>P</b> primiera (con il valore), <b>N</b> napola, ★ settebello, 🧹 carta che ha fatto scopa.</li></ul>
   <h3 style="margin:12px 0 2px">Online con amici</h3><ul>
   <li>Serve la parola d'accesso (te la dà chi ti invita; la scrivi la prima volta su ogni dispositivo). Dal menu iniziale: 🌐 Gioca online → Crea stanza, poi invia link e codice. Gli amici aprono il link, vanno su Gioca online e scrivono parola d'accesso, nome e codice stanza. L'organizzatore riceve un avviso (e un breve suono) quando un amico entra, esce o rientra. Chi crea la stanza decide quando avviare e gestisce i passaggi di mano; i posti liberi li occupa il computer. Tutti devono tenere l'app aperta: se qualcuno esce, il computer prende il suo posto.</li>
   <li><b>Se ti assenti o l'app si chiude</b>: per qualche minuto l'app si ricollega da sola. Se la partita è ancora aperta dall'organizzatore, da Gioca online tocca «Rientra nella stanza» (ti chiede solo la parola d'accesso): riprendi il tuo posto con il punteggio attuale. Nel frattempo il computer gioca al posto tuo.</li>
