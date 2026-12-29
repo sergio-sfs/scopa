@@ -184,7 +184,7 @@ async function startTurn(){
   if(p.remote){if(p.conn){G.phase='wait';say((last?last+' ':'')+p.name+' sta giocando…');render();}else awayTurn(G.turn);return;}
   if(p.human){G.phase='play';say((last?last+' ':'')+'Tocca a te: scegli una carta.');render();return;}
   G.phase='wait';say((last?last+' ':'')+p.name+' sta giocando…');render();
-  await sleep(1000);if(G!==g)return;
+  await sleep(G.mv&&G.mv.by!==0&&(G.mv.take.length||G.mv.self)?2000:1000);if(G!==g)return;
   await botTurn(G.turn,g);
 }
 function pushH(mv){(G.hist=G.hist||[]).push(mv);if(G.hist.length>8)G.hist.shift();}
@@ -292,7 +292,7 @@ function coachHint(){
 /*ENDENGINE*/
 
 /* ===== Interfaccia ===== */
-const VERSION='1.7.2',BUILD='29/12/2026';
+const VERSION='1.8.0',BUILD='29/12/2026';
 const OPT={size:4,game:1,diff:1,variant:0,coach:false,net:'p2p',team:true,deck:1,hm:1,napola:false,eace:0,acesc:false,redeal:true};
 try{const o=JSON.parse(localStorage.getItem('scopaopt')||'{}');if(o.size>=0&&o.size<=4)OPT.size=o.size;if(o.game>=0&&o.game<=3)OPT.game=o.game;if(o.hm>=0&&o.hm<=3)OPT.hm=o.hm;if(o.diff>=0&&o.diff<=3)OPT.diff=o.diff;OPT.variant=o.variant===1?1:0;OPT.coach=o.coach===true;OPT.team=o.team!==false;OPT.napola=o.napola===true;OPT.eace=o.eace===1?1:0;OPT.acesc=o.acesc===true;OPT.redeal=o.redeal!==false;if(o.deck>=0&&o.deck<=2)OPT.deck=o.deck;OPT.net=o.net==='mqtt'||o.net==='ntfy'?o.net:'p2p';}catch(e){}
 const saveOpt=()=>{try{localStorage.setItem('scopaopt',JSON.stringify(OPT));}catch(e){}};
@@ -425,14 +425,21 @@ function coachCached(){
   if(G._ck!==key){G._ck=key;G._ch=coachHint();}
   return G._ch;
 }
+const GHOST=1900;
+function ghostOn(){
+  const m=G.mv;if(!m||m.by===0||!(m.take.length||m.self))return null;
+  const k=G.round+':'+m.card.id;
+  if(UI.gk!==k){UI.gk=k;UI.gu=Date.now()+GHOST;setTimeout(()=>{if(G)render();},GHOST+50);}
+  return Date.now()<UI.gu?m:null;
+}
 function gameHTML(){
-  const me=H(),myTurn=G.turn===0&&G.phase==='play',n=G.players.length,team=n===4&&G.sides.length===2;
+  const me=H(),gh=ghostOn(),myTurn=G.turn===0&&G.phase==='play'&&!gh,n=G.players.length,team=n===4&&G.sides.length===2;
   const so=myTurn?selOpts():null,cand=new Set(),hint=OPT.coach&&!ON&&myTurn?coachCached():null;
   if(so&&so.opts.length>1)so.opts.forEach(o=>o.forEach(x=>cand.add(x.id)));
   const auto=so&&so.opts.length===1?so.opts[0].map(x=>x.id):[];
   const tip=new Set(hint&&hint.take||[]);
   const opps=G.players.slice(1).map((p,k)=>`<div class="opp${G.turn===k+1&&G.phase!=='roundEnd'?' act':''}"><b>${esc(p.name)}</b>${team&&k+1===2?' 🤝':''}<small>${infoLine(p)}</small></div>`).join('');
-  const tbl=G.table.map(c=>cardHTML(c,{act:'tcard',tsel:G.tsel.includes(c.id)||auto.includes(c.id),cand:cand.has(c.id)&&!G.tsel.includes(c.id),tip:tip.has(c.id)})).join('')||'<div class="empty">Tavolo vuoto</div>';
+  const tbl=gh?G.table.map(c=>cardHTML(c)).join('')+gh.take.map(c=>cardHTML(c,{tsel:1})).join('')+cardHTML(gh.card,{hl:1}):G.table.map(c=>cardHTML(c,{act:'tcard',tsel:G.tsel.includes(c.id)||auto.includes(c.id),cand:cand.has(c.id)&&!G.tsel.includes(c.id),tip:tip.has(c.id)})).join('')||'<div class="empty">Tavolo vuoto</div>';
   const hand=me.hand.map(c=>cardHTML(c,{act:'card',sel:G.sel===c.id,tip:hint&&hint.hand===c.id&&G.sel!==c.id})).join('');
   let label='Gioca',ok=false;
   if(so){if(!so.opts.length){label='Posa';ok=true;}else{label='Prendi';ok=so.opts.length===1||so.opts.some(o=>o.length===G.tsel.length&&o.every(x=>G.tsel.includes(x.id)));}}
