@@ -37,6 +37,9 @@ input{-webkit-user-select:text;user-select:text;width:100%;font-size:18px;paddin
 .cnt{font-size:calc(var(--fs)*1.1);color:#fff;text-shadow:0 1px 4px #000;font-weight:800}
 .msg{flex:1;font-size:var(--tx);line-height:1.25;min-height:34px}
 .msg.err{color:#ffab91}
+.si{width:1.15em;height:1.15em;vertical-align:-.22em}
+.card.hl{outline:3px solid #ffd54f;outline-offset:1px}
+.bd{display:block;text-align:center;font-size:11px;line-height:1.2;color:#ffd54f;font-weight:700;max-width:calc(var(--cw)*.62)}
 .hb{background:#ffffff33;color:#fff;border:0;border-radius:10px;font-size:14px;font-weight:700;padding:8px 10px;white-space:nowrap}
 .hand{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding:14px 6px 4px;min-height:calc(var(--ch) + 22px)}
 .card{width:var(--cw);height:var(--ch);border-radius:7px;background:#fff;color:#111;border:1px solid #bbb;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:800;font-size:var(--fs);line-height:1.05;flex:0 0 auto;position:relative;transition:transform .12s}
@@ -157,8 +160,8 @@ function newRound(){
     G.stock=shuffle(makeDeck());G.table=G.stock.splice(0,4);
     ok=!RU().redeal||(G.variant==='a'?!G.table.some(c=>c.r===1):G.table.filter(c=>c.r===10).length<3);
   }
-  for(const p of G.players){p.hand=[];p.pile=[];p.scope=0;}
-  G.last=-1;G.mv=null;G.rows=null;G.sel=null;G.tsel=[];G.over=false;G.winMembers=null;
+  for(const p of G.players){p.hand=[];p.pile=[];p.scope=0;p.scopeIds=[];}
+  G.last=-1;G.mv=null;G.hist=[];G.rows=null;G.sel=null;G.tsel=[];G.over=false;G.winMembers=null;
   if(G.round>0)G.dealer=nextIdx(G.dealer);
   G.round++;G.turn=nextIdx(G.dealer);
   deal3();
@@ -196,7 +199,7 @@ function applyMove(k,cardId,takeIds){
     const ids=new Set(take.map(x=>x.id));G.table=G.table.filter(x=>!ids.has(x.id));
     P.pile.push(c,...take);G.last=k;
     const lastPlay=G.stock.length===0&&G.players.every(p=>!p.hand.length);
-    if(!G.table.length&&!lastPlay&&!noScopa(c.r)){P.scope++;scopa=true;}
+    if(!G.table.length&&!lastPlay&&!noScopa(c.r)){P.scope++;(P.scopeIds=P.scopeIds||[]).push(c.id);scopa=true;}
   }else if(G.variant==='a'&&c.r===1&&!G.table.length&&RU().eace==='self'){P.pile.push(c);G.last=k;G.mv={by:k,card:c,take:[],scopa:false,self:true};pushH(G.mv);G.sel=null;G.tsel=[];return G.mv;}
   else G.table.push(c);
   G.mv={by:k,card:c,take,scopa};pushH(G.mv);G.sel=null;G.tsel=[];
@@ -208,13 +211,13 @@ function afterMove(){
 }
 function endRound(){
   if(G.table.length&&G.last>=0){G.players[G.last].pile.push(...G.table);G.table=[];}
-  const st=G.sides.map(s=>{const pile=s.flatMap(i=>G.players[i].pile);return{cards:pile.length,coins:pile.filter(c=>c.s===0).length,sette:pile.some(isSette)?1:0,prim:primiera(pile),ids:pile.map(c=>c.id).sort((a,b)=>a-b),pc:[0,1,2,3].map(s=>{let b=null;for(const c of pile)if(c.s===s&&(!b||PV[c.r]>PV[b.r]))b=c;return b?{s,r:b.r,v:PV[b.r]}:null;}),scope:s.reduce((a,i)=>a+G.players[i].scope,0),nap:(()=>{if(!G.napola)return 0;const dn=new Set(pile.filter(c=>c.s===0).map(c=>c.r));let n=0;while(dn.has(n+1))n++;return n>=3?n:0;})()};});
+  const st=G.sides.map(s=>{const pile=s.flatMap(i=>G.players[i].pile);return{cards:pile.length,coins:pile.filter(c=>c.s===0).length,sette:pile.some(isSette)?1:0,prim:primiera(pile),ids:pile.map(c=>c.id).sort((a,b)=>a-b),pc:[0,1,2,3].map(s=>{let b=null;for(const c of pile)if(c.s===s&&(!b||PV[c.r]>PV[b.r]))b=c;return b?{s,r:b.r,v:PV[b.r]}:null;}),scope:s.reduce((a,i)=>a+G.players[i].scope,0),sids:s.flatMap(i=>G.players[i].scopeIds||[]),nap:(()=>{if(!G.napola)return 0;const dn=new Set(pile.filter(c=>c.s===0).map(c=>c.r));let n=0;while(dn.has(n+1))n++;return n>=3?n:0;})()};});
   const best=f=>{let mx=-1,idx=-1,tie=false;st.forEach((x,i)=>{const v=f(x);if(v>mx){mx=v;idx=i;tie=false;}else if(v===mx)tie=true;});return tie||mx<=0?-1:idx;};
   const wc=best(x=>x.cards),wd=best(x=>x.coins),ws=best(x=>x.sette),wp=best(x=>x.prim);
   G.rows=st.map((x,i)=>{
     const pts=(wc===i?1:0)+(wd===i?1:0)+(ws===i?1:0)+(wp===i?1:0)+x.scope+x.nap;
     G.sides[i].forEach(j=>G.players[j].score+=pts);
-    return{members:G.sides[i].slice(),cards:x.cards,ids:x.ids,coins:x.coins,sette:x.sette,prim:x.prim,pc:x.pc,scope:x.scope,nap:x.nap,wn:x.nap>0,wc:wc===i,wd:wd===i,ws:ws===i,wp:wp===i,pts,score:G.players[G.sides[i][0]].score};
+    return{members:G.sides[i].slice(),cards:x.cards,ids:x.ids,sids:x.sids,coins:x.coins,sette:x.sette,prim:x.prim,pc:x.pc,scope:x.scope,nap:x.nap,wn:x.nap>0,wc:wc===i,wd:wd===i,ws:ws===i,wp:wp===i,pts,score:G.players[G.sides[i][0]].score};
   });
   const sc=G.rows.map(r=>r.score),mx=Math.max(...sc),top=G.rows.filter(r=>r.score===mx);
   if(G.target===0){G.over=true;const hi=Math.max(...G.rows.map(r=>r.pts)),w=G.rows.filter(r=>r.pts===hi);G.winMembers=w.length===1?w[0].members.slice():null;}
@@ -289,15 +292,16 @@ function coachHint(){
 /*ENDENGINE*/
 
 /* ===== Interfaccia ===== */
-const VERSION='1.6.0',BUILD='29/12/2026';
-const OPT={size:4,game:1,diff:1,variant:0,coach:false,net:'p2p',team:true,deck:1,napola:false,eace:0,acesc:false,redeal:true};
-try{const o=JSON.parse(localStorage.getItem('scopaopt')||'{}');if(o.size>=0&&o.size<=4)OPT.size=o.size;if(o.game>=0&&o.game<=3)OPT.game=o.game;if(o.diff>=0&&o.diff<=3)OPT.diff=o.diff;OPT.variant=o.variant===1?1:0;OPT.coach=o.coach===true;OPT.team=o.team!==false;OPT.napola=o.napola===true;OPT.eace=o.eace===1?1:0;OPT.acesc=o.acesc===true;OPT.redeal=o.redeal!==false;if(o.deck>=0&&o.deck<=2)OPT.deck=o.deck;OPT.net=o.net==='mqtt'||o.net==='ntfy'?o.net:'p2p';}catch(e){}
+const VERSION='1.7.0',BUILD='29/12/2026';
+const OPT={size:4,game:1,diff:1,variant:0,coach:false,net:'p2p',team:true,deck:1,hn:0,napola:false,eace:0,acesc:false,redeal:true};
+try{const o=JSON.parse(localStorage.getItem('scopaopt')||'{}');if(o.size>=0&&o.size<=4)OPT.size=o.size;if(o.game>=0&&o.game<=3)OPT.game=o.game;if(o.hn>=0&&o.hn<=3)OPT.hn=o.hn;if(o.diff>=0&&o.diff<=3)OPT.diff=o.diff;OPT.variant=o.variant===1?1:0;OPT.coach=o.coach===true;OPT.team=o.team!==false;OPT.napola=o.napola===true;OPT.eace=o.eace===1?1:0;OPT.acesc=o.acesc===true;OPT.redeal=o.redeal!==false;if(o.deck>=0&&o.deck<=2)OPT.deck=o.deck;OPT.net=o.net==='mqtt'||o.net==='ntfy'?o.net:'p2p';}catch(e){}
 const saveOpt=()=>{try{localStorage.setItem('scopaopt',JSON.stringify(OPT));}catch(e){}};
 const SIZES=['Normali','Grandi','Molto grandi','Enormi','Auto (adatta)'],GAMES=['Secca (una mano)','A 11 punti','A 21 punti','A 31 punti'],VARS=['Scopa normale',"Scopa d'assi"];
 const DECKS=['Semplici','Napoletane','Milanesi'];
 const LEVELS=['Facile','Normale','Difficile','Esperto'],NETS={p2p:'Diretto (Wi-Fi)',mqtt:'MQTT (anche rete mobile)',ntfy:'ntfy (anche rete mobile, lento)'},NEXTNET={p2p:'mqtt',mqtt:'ntfy',ntfy:'p2p'};
 const verHTML=()=>`<p style="margin:12px 0 0;opacity:.8">Scopa · versione <b>${VERSION}</b> (${BUILD})</p>`;
-function optsHTML(){return`<button class="sec opt" data-act="optvar">🎴 Gioco: <b>${VARS[OPT.variant]}</b></button><button class="sec opt" data-act="vars">⚙️ Varianti di regola…</button><button class="sec opt" data-act="optnap">🔢 Napola: <b>${OPT.napola?'Sì':'No'}</b></button><button class="sec opt" data-act="optdeck">🃏 Carte: <b>${DECKS[OPT.deck]}</b></button><button class="sec opt" data-act="optteam">👥 In 4 giocatori: <b>${OPT.team?'A coppie':'Ognuno per sé'}</b></button><button class="sec opt" data-act="optsize">🔍 Dimensione: <b>${SIZES[OPT.size]}</b></button><button class="sec opt" data-act="optgame">🎯 Partita: <b>${GAMES[OPT.game]}</b></button><button class="sec opt" data-act="optdiff">🤖 Difficoltà: <b>${LEVELS[OPT.diff]}</b></button><button class="sec opt" data-act="optnet">🌐 Online: <b>${NETS[OPT.net]}</b></button>`;}
+const HNL=['Ultima mossa','Ultimo giro','Ultime 8 mosse','Nascosto'];
+function optsHTML(){return`<button class="sec opt" data-act="optvar">🎴 Gioco: <b>${VARS[OPT.variant]}</b></button><button class="sec opt" data-act="vars">⚙️ Varianti di regola…</button><button class="sec opt" data-act="optnap">🔢 Napola: <b>${OPT.napola?'Sì':'No'}</b></button><button class="sec opt" data-act="optdeck">🃏 Carte: <b>${DECKS[OPT.deck]}</b></button><button class="sec opt" data-act="optteam">👥 In 4 giocatori: <b>${OPT.team?'A coppie':'Ognuno per sé'}</b></button><button class="sec opt" data-act="opthn">🃏 Pulsante Prese: <b>${HNL[OPT.hn]}</b></button><button class="sec opt" data-act="optsize">🔍 Dimensione: <b>${SIZES[OPT.size]}</b></button><button class="sec opt" data-act="optgame">🎯 Partita: <b>${GAMES[OPT.game]}</b></button><button class="sec opt" data-act="optdiff">🤖 Difficoltà: <b>${LEVELS[OPT.diff]}</b></button><button class="sec opt" data-act="optnet">🌐 Online: <b>${NETS[OPT.net]}</b></button>`;}
 const DK=()=>(ON&&ON.role==='client'&&G&&G.deck!==undefined)?G.deck:OPT.deck;
 const setTxt=seats=>VARS[OPT.variant]+', '+GAMES[OPT.game].toLowerCase()+', carte '+DECKS[OPT.deck].toLowerCase()+(OPT.napola?', con napola':'')+(OPT.variant===1&&OPT.eace===1?', asso su tavolo vuoto resta lì':'')+(OPT.variant===1&&OPT.acesc?', asso piglia tutto fa scopa':'')+(OPT.redeal?'':', senza rimescolo')+(seats===4?(OPT.team?', a coppie':', ognuno per sé'):'');
 const SC=['#b26a00','#d32f2f','#1565c0','#2e7d32'];
@@ -321,7 +325,7 @@ function cardSVG(c,d){
 function cardHTML(c,o={}){
   const cl=['card','k'+c.s];if(o.sm)cl.push('sm');if(isSette(c))cl.push('sette');
   const D=DK();if(D>0)cl.push('svg');
-  if(o.sel)cl.push('sel');if(o.tsel)cl.push('tsel');if(o.cand)cl.push('cand');if(o.tip)cl.push('tip');
+  if(o.hl)cl.push('hl');if(o.sel)cl.push('sel');if(o.tsel)cl.push('tsel');if(o.cand)cl.push('cand');if(o.tip)cl.push('tip');
   const inner=D>0?cardSVG(c,D):`<span>${RL(c.r)}</span><span class="su">${SS[c.s]}</span>`;
   return`<div class="${cl.join(' ')}" ${o.act?`data-act="${o.act}" data-id="${c.id}"`:''}>${inner}</div>`;
 }
@@ -369,26 +373,32 @@ function winTitle(){
   return me?(G.winMembers.length>1?'Avete vinto voi! 🏆':'Hai vinto tu! 🏆'):(G.winMembers.length>1?'Vincono '+t:'Vince '+t);
 }
 function primHTML(R,nm){
-  const lab=r=>r===1?'A':RL(r);
-  return'<p style="font-size:14px;line-height:1.5;margin:6px 0"><b>Primiera</b> (carta migliore per seme):<br>'+R.map(r=>{
-    const t=r.pc.map((x,s)=>x?`<span style="color:#fff">${SS[s]}${lab(x.r)}=${x.v}</span>`:`${SS[s]} <i>manca</i>`).join(' · ');
-    return`${r.wp?'🏅 ':''}<b>${sideName(r.members,nm)}</b>: ${t} → <b>${r.prim||'non valida (manca un seme)'}</b>`;
-  }).join('<br>')+'</p>';
+  const lab=r=>r===1?'Asso':RL(r);
+  return'<div style="font-size:14px;line-height:1.45;margin:8px 0"><b>Primiera</b><br><small>Per ogni seme conta la tua carta di valore più alto; si sommano i 4 valori. Serve almeno una carta per seme. Valori: 7=21, 6=18, Asso=16, 5=15, 4=14, 3=13, 2=12, figure (Fante, Cavallo, Re)=10.</small>'+R.map(r=>{
+    const cards=r.pc.map((x,i)=>x?`<div style="text-align:center">${cardHTML(mkc(x.s*10+x.r-1),{sm:1})}<span class="bd" style="color:#fff">${lab(x.r)} = ${x.v}</span></div>`:`<div style="text-align:center;opacity:.7;font-size:12px;width:calc(var(--cw)*.62)">${sym(i)}<br>manca</div>`).join('');
+    const nums=r.pc.map(x=>x?x.v:null),ok=nums.every(v=>v!==null);
+    return`<div style="margin:8px 0">${r.wp?'🏅 ':''}<b>${esc(sideName(r.members,nm))}</b>: ${ok?nums.join(' + ')+' = <b>'+r.prim+'</b>':'<b>non valida</b> (manca un seme)'}<div style="display:flex;gap:5px;margin-top:3px">${cards}</div></div>`;
+  }).join('')+'</div>';
 }
+const sym=s=>{const D=DK();return D>0?`<svg class="si" viewBox="0 0 40 40"><use href="#g${s}${D}"/></svg>`:SS[s];};
 const mkc=id=>({id,s:Math.floor(id/10),r:id%10+1});
+const histShown=()=>{const n=[1,G?G.players.length:2,8,0][OPT.hn];return n?(G.hist||[]).slice(-n):[];};
 function histHTML(){
-  const nm=i=>G.players[i].name,H2=(G.hist||[]).slice().reverse();
+  const nm=i=>G.players[i].name,H2=histShown().reverse();
   const L=H2.map(m=>{
     const who=nm(m.by),act=m.self?'posa e si riprende':(m.take.length?(who==='Tu'?'prendi':'prende'):(who==='Tu'?'posi':'posa'));
     return`<div style="margin:8px 0;padding-bottom:8px;border-bottom:1px solid #ffffff22"><b>${esc(who)}</b> ${act}${m.scopa?' — SCOPA! 🧹':''}<div style="display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin-top:4px">${cardHTML(m.card,{sm:1})}${m.take.length?'<span>→ ✋</span>'+m.take.map(c=>cardHTML(c,{sm:1})).join(''):''}</div></div>`;
   }).join('')||'<p>Nessuna mossa.</p>';
-  return`<div class="ov"><div class="box"><h2>Ultime mosse</h2><small>La prima è la più recente. Prima carta = giocata, poi le carte prese dal tavolo.</small>${L}<button class="sec" data-act="hist">Chiudi</button></div></div>`;
+  return`<div class="ov"><div class="box"><h2>${OPT.hn===0?'Ultima mossa':'Ultime mosse'}</h2><small>Prima carta = giocata, poi le carte prese dal tavolo. Quante mosse vedere: ☰ Menu → Pulsante Prese.</small>${L}<button class="sec" data-act="hist">Chiudi</button></div></div>`;
 }
 function pilesHTML(R,nm){
-  return R.map(r=>{
-    const cs2=(r.ids||[]).map(mkc),den=cs2.filter(c=>c.s===0),oth=[1,2,3].map(s=>cs2.filter(c=>c.s===s));
-    const row=(t,a)=>a.length?`<div style="margin:4px 0"><small>${t}</small><div style="display:flex;flex-wrap:wrap;gap:4px">${a.map(c=>cardHTML(c,{sm:1})).join('')}</div></div>`:'';
-    return`<div style="margin:10px 0"><b>${r.wc||r.wd||r.ws||r.wp?'🏅 ':''}${esc(sideName(r.members,nm))}</b> · ${r.cards} carte${r.nap?' · napola '+r.nap:''}${r.sette?' · ★ settebello':''}${row('♦ Denari ('+den.length+')',den)}${row('♥ Coppe',oth[0])}${row('♠ Spade',oth[1])}${row('♣ Bastoni',oth[2])}</div>`;
+  return'<p style="font-size:13px;margin:8px 0"><small>Carte con riquadro giallo = hanno contato: <b>P</b>=primiera (valore) · <b>N</b>=napola · ★=settebello · 🧹=scopa (carta che l\'ha fatta).</small></p>'+R.map(r=>{
+    const cs2=(r.ids||[]).map(mkc),pset=new Map(r.pc.filter(x=>x).map(x=>[x.s*10+x.r-1,x.v])),sset=new Set(r.sids||[]);
+    const card=c=>{const b=[];if(pset.has(c.id))b.push('P'+pset.get(c.id));if(r.nap&&c.s===0&&c.r<=r.nap)b.push('N');if(isSette(c))b.push('★');if(sset.has(c.id))b.push('🧹');
+      return`<div>${cardHTML(c,{sm:1,hl:b.length>0})}${b.length?`<span class="bd">${b.join(' ')}</span>`:''}</div>`;};
+    const row=(t,a)=>a.length?`<div style="margin:4px 0"><small>${t}</small><div style="display:flex;flex-wrap:wrap;gap:4px">${a.map(card).join('')}</div></div>`:'';
+    const bys=[0,1,2,3].map(s=>cs2.filter(c=>c.s===s)),nmS=['Denari','Coppe','Spade','Bastoni'];
+    return`<div style="margin:10px 0"><b>${r.wc||r.wd||r.ws||r.wp?'🏅 ':''}${esc(sideName(r.members,nm))}</b> · ${r.cards} carte${r.nap?' · napola '+r.nap:''}${r.sette?' · ★ settebello':''}${r.scope?' · '+r.scope+' 🧹':''}${bys.map((a,s)=>row(sym(s)+' '+nmS[s]+' ('+a.length+')',a)).join('')}</div>`;
   }).join('');
 }
 function roundHTML(){
@@ -397,14 +407,14 @@ function roundHTML(){
   const line=(lab,f,w)=>`<tr><td>${lab}</td>${R.map(r=>`<td class="${r[w]?'w':''}">${f(r)}</td>`).join('')}</tr>`;
   const t='Mano finita';
   return`<div class="ov"><div class="box"><h2>${t}</h2><table><tr><th></th>${head}</tr>
-  ${line('Carte',r=>r.cards,'wc')}${line('Denari ♦',r=>r.coins,'wd')}${line('Settebello ★',r=>r.sette?'✓':'–','ws')}${line('Primiera',r=>r.prim||'–','wp')}${G.napola?line('Napola',r=>r.nap||'–','wn'):''}${line('Scope 🧹',r=>r.scope,'')}
+  ${line('Carte',r=>r.cards,'wc')}${line('Denari '+sym(0),r=>r.coins,'wd')}${line('Settebello ★',r=>r.sette?'✓':'–','ws')}${line('Primiera',r=>r.prim||'–','wp')}${G.napola?line('Napola',r=>r.nap||'–','wn'):''}${line('Scope 🧹',r=>r.scope,'')}
   <tr><td><b>Punti mano</b></td>${R.map(r=>`<td><b>+${r.pts}</b></td>`).join('')}</tr>${G.target?`<tr><td><b>Totale</b></td>${R.map(r=>`<td><b>${r.score}</b></td>`).join('')}</tr>`:''}</table>
   ${primHTML(R,nm)}
   <button class="sec" data-act="rend">${UI.rend?'🔽 Nascondi carte prese':'🃏 Vedi carte prese'}</button>${UI.rend?pilesHTML(R,nm):''}
   ${G.over?`<h3>${winTitle()}</h3><button data-act="newgame">${ON?'Esci':'Nuova partita'}</button>`:(ON&&ON.role==='client'?'<p>Attendi che l\'organizzatore continui…</p><button class="sec" data-act="newgame">Esci</button>':`<button data-act="next">Prossima mano</button>`)}</div></div>`;
 }
 function pinfo(p){const pl=p.pile||[];return{n:pl.length,coins:pl.filter(c=>c.s===0).length,sette:pl.some(isSette)};}
-function infoLine(p){const i=pinfo(p);return`${p.hand.length} in mano · prese ${i.n} · ♦${i.coins}${i.sette?' ⭐':''} · 🧹${p.scope} · <b>${p.score}${G.target?'/'+G.target:''}</b> pt`;}
+function infoLine(p){const i=pinfo(p);return`${p.hand.length} in mano · prese ${i.n} · ${sym(0)}${i.coins}${i.sette?' ⭐':''} · 🧹${p.scope} · <b>${p.score}${G.target?'/'+G.target:''}</b> pt`;}
 function selOpts(){
   if(G.sel===null||G.sel===undefined)return null;
   const c=H().hand.find(x=>x.id===G.sel);if(!c)return null;
@@ -429,7 +439,7 @@ function gameHTML(){
   return`<div class="top"><span>${G.variant==='a'?"Scopa d'assi":'Scopa'} · mano ${G.round}${G.target?' · a '+G.target:' · secca'}</span><button data-act="menu">☰</button></div>
   <div class="opps${n>3?' many':''}">${opps}</div>
   <div id="tbl">${tbl}</div>
-  <div class="piles"><div class="pile"><div class="card back sm"><b class="cnt">${G.stock.length}</b></div><small>mazzo</small></div><div class="msg${G.err?' err':''}">${G.msg||''}</div>${(G.hist||[]).length?'<button class="sec hb" data-act="hist" title="Vedi le ultime mosse">🃏 Prese</button>':''}</div>${hint&&hint.text?`<div class="coach">${hint.text}</div>`:''}
+  <div class="piles"><div class="pile"><div class="card back sm"><b class="cnt">${G.stock.length}</b></div><small>mazzo</small></div><div class="msg${G.err?' err':''}">${G.msg||''}</div>${histShown().length?'<button class="sec hb" data-act="hist" title="Vedi le ultime mosse">🃏 Prese</button>':''}</div>${hint&&hint.text?`<div class="coach">${hint.text}</div>`:''}
   <div class="me${myTurn?' act':''}"><b>Tu</b>${team?' (con '+esc(G.players[2].name)+')':''}<small>${infoLine(me)}</small></div>
   <div class="hand">${hand}</div>
   <div class="btns">
@@ -489,6 +499,7 @@ function act(a,d){
   if(a==='oacesc'){OPT.acesc=!OPT.acesc;saveOpt();render();return;}
   if(a==='oredeal'){OPT.redeal=!OPT.redeal;saveOpt();render();return;}
   if(a==='optnap'){OPT.napola=!OPT.napola;saveOpt();render();return;}
+  if(a==='opthn'){OPT.hn=(OPT.hn+1)%4;saveOpt();render();return;}
   if(a==='optdeck'){OPT.deck=(OPT.deck+1)%3;saveOpt();render();return;}
   if(a==='optteam'){OPT.team=!OPT.team;saveOpt();render();return;}
   if(a==='optvar'){OPT.variant=1-OPT.variant;saveOpt();render();return;}
